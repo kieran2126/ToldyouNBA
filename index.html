@@ -27,11 +27,11 @@ body {
   margin: 0;
   padding: 18px;
   background: var(--page);
-  color: white;
+  color: #fff;
   font-family: Arial, Helvetica, sans-serif;
 }
 
-button { font: inherit; }
+button, input { font: inherit; }
 
 h1 {
   margin: 5px 0 8px;
@@ -44,7 +44,37 @@ h1 {
   text-align: center;
 }
 
-.subtitle { margin: 0 0 22px; }
+.subtitle { margin: 0 0 18px; }
+
+.name-field {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  margin: 0 auto 22px;
+}
+
+.name-field label {
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: bold;
+}
+
+.name-field input {
+  width: 100%;
+  max-width: 280px;
+  padding: 11px 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  color: white;
+  text-align: center;
+  font-size: 14px;
+}
+
+.name-field input:focus {
+  outline: 2px solid #64c7ff;
+}
 
 .legend, .result-legend {
   display: flex;
@@ -216,7 +246,7 @@ h1 {
 }
 
 button:disabled {
-  opacity: .35;
+  opacity: .4;
   cursor: not-allowed;
 }
 
@@ -262,6 +292,13 @@ button:focus-visible {
 .result-heading h2 {
   margin: 0 0 5px;
   font-size: 22px;
+}
+
+#result-user-name {
+  margin: 5px 0;
+  color: #64c7ff;
+  font-size: 17px;
+  font-weight: bold;
 }
 
 .result-heading p {
@@ -348,7 +385,10 @@ button:focus-visible {
 @media (max-width: 650px) {
   body { padding: 10px; }
   h1 { font-size: 24px; }
-  .conferences { grid-template-columns: 1fr; gap: 14px; }
+  .conferences {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
   .conference { padding: 11px; }
   .team { padding: 11px 7px; }
   .result-grid { grid-template-columns: 1fr; }
@@ -389,7 +429,12 @@ button:focus-visible {
 
   .result-heading h2 {
     font-size: 21px !important;
-    margin-bottom: 3px !important;
+  }
+
+  #result-user-name {
+    color: #64c7ff !important;
+    font-size: 15px !important;
+    font-weight: bold !important;
   }
 
   .result-heading p {
@@ -441,9 +486,7 @@ button:focus-visible {
     object-fit: contain !important;
   }
 
-  .rank {
-    flex: 0 0 17px !important;
-  }
+  .rank { flex: 0 0 17px !important; }
 
   .result-row.direct {
     border-left: 3px solid #16845d !important;
@@ -458,13 +501,8 @@ button:focus-visible {
     border-left: 3px solid #43546c !important;
   }
 
-  .east-title {
-    background: #1769aa !important;
-  }
-
-  .west-title {
-    background: #c43d43 !important;
-  }
+  .east-title { background: #1769aa !important; }
+  .west-title { background: #c43d43 !important; }
 }
 </style>
 </head>
@@ -474,7 +512,21 @@ button:focus-visible {
 <main id="editor">
 
   <h1>🏀 MON PRONOSTIC NBA</h1>
-  <p class="subtitle">Classe les 30 équipes comme tu le souhaites</p>
+
+  <p class="subtitle">
+    Classe les 30 équipes comme tu le souhaites
+  </p>
+
+  <div class="name-field">
+    <label for="user-name">Ton nom ou pseudo :</label>
+    <input
+      type="text"
+      id="user-name"
+      placeholder="Exemple : Alex"
+      maxlength="35"
+      autocomplete="nickname"
+    >
+  </div>
 
   <div class="legend" aria-label="Légende du classement">
     <span class="legend-item">
@@ -494,13 +546,17 @@ button:focus-visible {
   <div class="conferences">
 
     <section class="conference">
-      <h2 class="conference-title east-title">CONFÉRENCE EST</h2>
+      <h2 class="conference-title east-title">
+        CONFÉRENCE EST
+      </h2>
       <div id="east-list" class="team-list"
            aria-label="Classement de la conférence Est"></div>
     </section>
 
     <section class="conference">
-      <h2 class="conference-title west-title">CONFÉRENCE OUEST</h2>
+      <h2 class="conference-title west-title">
+        CONFÉRENCE OUEST
+      </h2>
       <div id="west-list" class="team-list"
            aria-label="Classement de la conférence Ouest"></div>
     </section>
@@ -527,6 +583,7 @@ button:focus-visible {
 
   <header class="result-heading">
     <h2>🏆 MON PRONOSTIC NBA</h2>
+    <p id="result-user-name"></p>
     <p id="saved-date">Classement final prévisionnel</p>
   </header>
 
@@ -647,7 +704,8 @@ const LOGO_CODES = {
 
 const STORAGE_KEYS = {
   east: "nba-east",
-  west: "nba-west"
+  west: "nba-west",
+  name: "nba-user-name"
 };
 
 let rankings = {
@@ -661,6 +719,31 @@ let activePointerId = null;
 let dragChanged = false;
 
 const $ = selector => document.querySelector(selector);
+
+/* ============================
+   NOM / PSEUDO
+============================ */
+
+function loadUserName() {
+  try {
+    $("#user-name").value =
+      localStorage.getItem(STORAGE_KEYS.name) || "";
+  } catch (error) {
+    console.warn("Impossible de charger le nom.", error);
+  }
+}
+
+function saveUserName() {
+  const name = $("#user-name").value.trim().slice(0, 35);
+
+  try {
+    localStorage.setItem(STORAGE_KEYS.name, name);
+  } catch (error) {
+    console.warn("Impossible de sauvegarder le nom.", error);
+  }
+
+  return name;
+}
 
 /* ============================
    OUTILS
@@ -930,7 +1013,7 @@ function createResultRow(team, position) {
 
   const image = document.createElement("img");
   image.src = getLogoUrl(team);
-  image.alt = `${team}`;
+  image.alt = team;
   image.draggable = false;
 
   image.addEventListener("error", () => {
@@ -969,6 +1052,12 @@ function renderResults(conference) {
 function showResults() {
 
   saveRankings();
+
+  const userName = saveUserName();
+
+  $("#result-user-name").textContent = userName
+    ? `Pronostic de ${userName}`
+    : "";
 
   renderResults("east");
   renderResults("west");
@@ -1033,17 +1122,13 @@ async function waitForImages() {
     images.map(async image => {
 
       if (!image.complete) {
-
         await new Promise(resolve => {
-
           image.onload = resolve;
           image.onerror = resolve;
-
         });
       }
 
       if (image.naturalWidth > 0) {
-
         try {
           await image.decode();
         } catch (error) {
@@ -1064,11 +1149,17 @@ async function exportPDF() {
 
   try {
 
-    // Mettre à jour les classements affichés
+    // Actualiser le nom et les classements
+    const userName = saveUserName();
+
+    $("#result-user-name").textContent = userName
+      ? `Pronostic de ${userName}`
+      : "";
+
     renderResults("east");
     renderResults("west");
 
-    // Attendre le chargement de tous les logos
+    // Attendre le chargement des logos
     await waitForImages();
 
     // Ouvrir la fenêtre d'impression
@@ -1076,7 +1167,7 @@ async function exportPDF() {
 
   } catch (error) {
 
-    console.error("Erreur lors de la préparation du PDF.", error);
+    console.error("Erreur pendant la préparation du PDF.", error);
 
     alert("Une erreur est survenue pendant la préparation du PDF.");
 
@@ -1109,10 +1200,14 @@ $("#reset-button").addEventListener("click", resetRankings);
 
 $("#print-button").addEventListener("click", exportPDF);
 
+// Sauvegarde automatique du nom lors de sa modification
+$("#user-name").addEventListener("input", saveUserName);
+
 /* ============================
    INITIALISATION
 ============================ */
 
+loadUserName();
 loadRankings();
 renderAll();
 
@@ -1120,3 +1215,4 @@ renderAll();
 
 </body>
 </html>
+

@@ -27,7 +27,7 @@ body {
   margin: 0;
   padding: 18px;
   background: var(--page);
-  color: #fff;
+  color: white;
   font-family: Arial, Helvetica, sans-serif;
 }
 
@@ -522,7 +522,7 @@ button:focus-visible {
     <input
       type="text"
       id="user-name"
-      placeholder="Exemple : Alex"
+      placeholder="Exemple : Fred Curry"
       maxlength="35"
       autocomplete="nickname"
     >
@@ -743,6 +743,25 @@ function saveUserName() {
   }
 
   return name;
+}
+
+/* ============================
+   NOM DU FICHIER PDF
+============================ */
+
+function getPdfFileName() {
+
+  const name = saveUserName() || "Anonyme";
+
+  const safeName = name
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-zA-Z0-9_-]/g, "_")
+    .replace(/_+/g, "_")
+    .replace(/^_+|_+$/g, "")
+    .slice(0, 35);
+
+  return `Pronostic_NBA_${safeName || "Anonyme"}`;
 }
 
 /* ============================
@@ -1057,7 +1076,7 @@ function showResults() {
 
   $("#result-user-name").textContent = userName
     ? `Pronostic de ${userName}`
-    : "";
+    : "Pronostic anonyme";
 
   renderResults("east");
   renderResults("west");
@@ -1109,7 +1128,7 @@ function resetRankings() {
 }
 
 /* ============================
-   EXPORT PDF AVEC LOGOS
+   CHARGEMENT DES LOGOS
 ============================ */
 
 async function waitForImages() {
@@ -1140,27 +1159,37 @@ async function waitForImages() {
   );
 }
 
+/* ============================
+   EXPORT PDF PERSONNALISÉ
+============================ */
+
 async function exportPDF() {
 
   const button = $("#print-button");
+  const originalTitle = document.title;
 
   button.disabled = true;
   button.textContent = "Préparation du PDF...";
 
   try {
 
-    // Actualiser le nom et les classements
+    // Enregistrer le pseudo
     const userName = saveUserName();
 
+    // Actualiser le nom affiché
     $("#result-user-name").textContent = userName
       ? `Pronostic de ${userName}`
-      : "";
+      : "Pronostic anonyme";
 
+    // Actualiser les classements
     renderResults("east");
     renderResults("west");
 
-    // Attendre le chargement des logos
+    // Attendre le chargement des 30 logos
     await waitForImages();
+
+    // Préparer le nom du fichier proposé par le navigateur
+    document.title = getPdfFileName();
 
     // Ouvrir la fenêtre d'impression
     window.print();
@@ -1172,6 +1201,9 @@ async function exportPDF() {
     alert("Une erreur est survenue pendant la préparation du PDF.");
 
   } finally {
+
+    // Restaurer le titre de la page
+    document.title = originalTitle;
 
     button.disabled = false;
     button.textContent = "⤓ Exporter mes pronostics en PDF";
@@ -1200,7 +1232,7 @@ $("#reset-button").addEventListener("click", resetRankings);
 
 $("#print-button").addEventListener("click", exportPDF);
 
-// Sauvegarde automatique du nom lors de sa modification
+// Sauvegarde automatique du pseudo
 $("#user-name").addEventListener("input", saveUserName);
 
 /* ============================
@@ -1215,4 +1247,3 @@ renderAll();
 
 </body>
 </html>
-
